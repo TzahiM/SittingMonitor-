@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Sitting Monitor — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #0f1117;
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 32px;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      color: #888;
+      font-size: 14px;
+      margin-bottom: 28px;
+    }
+
+    /* Summary cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .card {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .card-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #888;
+      margin-bottom: 8px;
+    }
+
+    .card-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .card-value.sitting { color: #f59e0b; }
+    .card-value.none { color: #22d3ee; }
+    .card-value.total { color: #a78bfa; }
+    .card-value.avg { color: #34d399; }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .filters label {
+      font-size: 13px;
+      color: #888;
+    }
+
+    .filters select, .filters input {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      color: #e0e0e0;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+    }
+
+    .filters button {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .filters button:hover {
+      background: #2563eb;
+    }
+
+    /* Hourly chart */
+    .chart-section {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+
+    .chart-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #fff;
+    }
+
+    .hourly-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 120px;
+    }
+
+    .hour-bar-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .hour-bar {
+      width: 100%;
+      max-width: 28px;
+      background: #3b82f6;
+      border-radius: 4px 4px 0 0;
+      min-height: 2px;
+      position: relative;
+    }
+
+    .hour-bar:hover {
+      background: #60a5fa;
+    }
+
+    .hour-bar .tooltip {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #333;
+      color: #fff;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .hour-bar:hover .tooltip {
+      display: block;
+    }
+
+    .hour-label {
+      font-size: 10px;
+      color: #666;
+      margin-top: 6px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Table */
+    .table-wrap {
+      background: #1a1d27;
+      border: 1px solid #2a2d3a;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .table-header {
+      padding: 20px 24px 12px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 24px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #666;
+      border-bottom: 1px solid #2a2d3a;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    th:hover {
+      color: #aaa;
+    }
+
+    th .sort-arrow {
+      margin-left: 4px;
+      font-size: 10px;
+    }
+
+    td {
+      padding: 12px 24px;
+      font-size: 14px;
+      border-bottom: 1px solid #1e2130;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+    }
+
+    tr:hover td {
+      background: #1e2130;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .badge-sitting {
+      background: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+    }
+
+    .badge-none {
+      background: rgba(34, 211, 238, 0.15);
+      color: #22d3ee;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 60px;
+      color: #666;
+      font-size: 16px;
+    }
+
+    .no-data {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Sitting Monitor Dashboard</h1>
+  <p class="subtitle">Real-time event log from Firebase</p>
+
+  <div class="filters">
+    <label>Filter date:</label>
+    <input type="date" id="filterDate" />
+    <label>Event:</label>
+    <select id="filterEvent">
+      <option value="ALL">All</option>
+      <option value="SITTING">Sitting</option>
+      <option value="NONE">None</option>
+    </select>
+    <button onclick="applyFilters()">Apply</button>
+    <button onclick="clearFilters()" style="background:#444;">Clear</button>
+    <button onclick="loadData()" style="background:#059669;">Refresh</button>
+  </div>
+
+  <div class="cards" id="cards">
+    <div class="card"><div class="card-label">Total Events</div><div class="card-value total" id="totalCount">—</div></div>
+    <div class="card"><div class="card-label">Sitting Events</div><div class="card-value sitting" id="sittingCount">—</div></div>
+    <div class="card"><div class="card-label">None Events</div><div class="card-value none" id="noneCount">—</div></div>
+    <div class="card"><div class="card-label">Avg Sits / Hour</div><div class="card-value avg" id="avgPerHour">—</div></div>
+  </div>
+
+  <div class="chart-section">
+    <div class="chart-title">Events by Hour of Day</div>
+    <div class="hourly-chart" id="hourlyChart"></div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-header">Event Log</div>
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('date')">Date <span class="sort-arrow" id="sort-date"></span></th>
+          <th onclick="sortBy('time')">Time <span class="sort-arrow" id="sort-time"></span></th>
+          <th onclick="sortBy('event')">Event <span class="sort-arrow" id="sort-event"></span></th>
+          <th onclick="sortBy('hour')">Hour <span class="sort-arrow" id="sort-hour"></span></th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="4" class="loading">Loading data from Firebase…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const FIREBASE_URL = "https://computer-timer---database-default-rtdb.europe-west1.firebasedatabase.app";
+
+    let allEvents = [];
+    let filteredEvents = [];
+    let currentSort = { field: 'time', dir: 'desc' };
+
+    // Load data from Firebase
+    async function loadData() {
+      try {
+        document.getElementById("tableBody").innerHTML =
+          '<tr><td colspan="4" class="loading">Loading…</td></tr>';
+
+        const resp = await fetch(`${FIREBASE_URL}/events.json`);
+        const data = await resp.json();
+
+        if (!data) {
+          document.getElementById("tableBody").innerHTML =
+            '<tr><td colspan="4" class="no-data">No events found</td></tr>';
+          return;
+        }
+
+        // Convert Firebase object to array
+        allEvents = Object.keys(data).map(key => {
+          const e = data[key];
+          return {
+            id: key,
+            event: e.event || "",
+            timestamp: e.timestamp || "",
+            date: e.date || "",
+            hour: e.hour != null ? e.hour : "",
+            minute: e.minute != null ? e.minute : "",
+            second: e.second != null ? e.second : "",
+            timeStr: String(e.hour || 0).padStart(2, '0') + ":" +
+                     String(e.minute || 0).padStart(2, '0') + ":" +
+                     String(e.second || 0).padStart(2, '0')
+          };
+        });
+
+        filteredEvents = [...allEvents];
+        applySort();
+        render();
+
+      } catch (e) {
+        document.getElementById("tableBody").innerHTML =
+          '<tr><td colspan="4" class="loading">Error loading data: ' + e.message + '</td></tr>';
+      }
+    }
+
+    function applyFilters() {
+      const dateVal = document.getElementById("filterDate").value;
+      const eventVal = document.getElementById("filterEvent").value;
+
+      filteredEvents = allEvents.filter(e => {
+        if (dateVal && e.date !== dateVal) return false;
+        if (eventVal !== "ALL" && e.event !== eventVal) return false;
+        return true;
+      });
+
+      applySort();
+      render();
+    }
+
+    function clearFilters() {
+      document.getElementById("filterDate").value = "";
+      document.getElementById("filterEvent").value = "ALL";
+      filteredEvents = [...allEvents];
+      applySort();
+      render();
+    }
+
+    function sortBy(field) {
+      if (currentSort.field === field) {
+        currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        currentSort.field = field;
+        currentSort.dir = 'asc';
+      }
+      applySort();
+      render();
+    }
+
+    function applySort() {
+      const { field, dir } = currentSort;
+      filteredEvents.sort((a, b) => {
+        let va, vb;
+        if (field === 'date') { va = a.date; vb = b.date; }
+        else if (field === 'time') { va = a.timeStr; vb = b.timeStr; }
+        else if (field === 'event') { va = a.event; vb = b.event; }
+        else if (field === 'hour') { va = a.hour; vb = b.hour; }
+        if (va < vb) return dir === 'asc' ? -1 : 1;
+        if (va > vb) return dir === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+
+    function render() {
+      // Update sort arrows
+      document.querySelectorAll('.sort-arrow').forEach(el => el.textContent = '');
+      const arrowEl = document.getElementById('sort-' + currentSort.field);
+      if (arrowEl) arrowEl.textContent = currentSort.dir === 'asc' ? '▲' : '▼';
+
+      // Summary cards
+      const sitting = filteredEvents.filter(e => e.event === 'SITTING');
+      const none = filteredEvents.filter(e => e.event === 'NONE');
+      document.getElementById("totalCount").textContent = filteredEvents.length;
+      document.getElementById("sittingCount").textContent = sitting.length;
+      document.getElementById("noneCount").textContent = none.length;
+
+      // Avg sits per hour
+      const hours = new Set(sitting.map(e => e.date + '-' + e.hour));
+      const avgSits = hours.size > 0 ? (sitting.length / hours.size).toFixed(1) : "—";
+      document.getElementById("avgPerHour").textContent = avgSits;
+
+      // Hourly chart (sitting events only)
+      renderHourlyChart(sitting);
+
+      // Table
+      const tbody = document.getElementById("tableBody");
+      if (filteredEvents.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="no-data">No events match filters</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filteredEvents.map(e => `
+        <tr>
+          <td>${e.date}</td>
+          <td>${e.timeStr}</td>
+          <td><span class="badge badge-${e.event.toLowerCase()}">${e.event}</span></td>
+          <td>${String(e.hour).padStart(2, '0')}:00</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderHourlyChart(sittingEvents) {
+      const counts = new Array(24).fill(0);
+      sittingEvents.forEach(e => {
+        if (e.hour >= 0 && e.hour < 24) counts[e.hour]++;
+      });
+
+      const max = Math.max(...counts, 1);
+      const chart = document.getElementById("hourlyChart");
+
+      chart.innerHTML = counts.map((count, h) => {
+        const height = Math.max((count / max) * 100, 2);
+        const label = String(h).padStart(2, '0');
+        return `
+          <div class="hour-bar-wrap">
+            <div class="hour-bar" style="height:${height}%">
+              <div class="tooltip">${label}:00 — ${count} sits</div>
+            </div>
+            <div class="hour-label">${label}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Load on page open
+    loadData();
+  </script>
+</body>
+</html>
